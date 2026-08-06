@@ -1,0 +1,1358 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ぽかぽかノート - きょうの記録とあゆみ</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts (Zen Maru Gothic) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- Chart.js for Trend Graph -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Canvas Confetti for Reward Animations -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#fffaf0',
+                            100: '#feebc8',
+                            200: '#fbd38d',
+                            300: '#f6ad55',
+                            400: '#f6ad55',
+                            500: '#ed8936',
+                            600: '#dd6b20',
+                        },
+                        calm: {
+                            green: '#e6f4ea',
+                            greenText: '#2e7d32',
+                            blue: '#e8f0fe',
+                            blueText: '#1a73e8',
+                            purple: '#f3e8fd',
+                            purpleText: '#7b1fa2',
+                            yellow: '#fef7e0',
+                            yellowText: '#b06000',
+                            pink: '#fce8e6',
+                            pinkText: '#c5221f'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['"Zen Maru Gothic"', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Zen Maru Gothic', sans-serif;
+            background-color: #f7f9fa;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        .active-tab {
+            background-color: #ffffff;
+            color: #ed8936;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+        }
+    </style>
+</head>
+<body class="text-slate-700 min-h-screen flex flex-col pb-12">
+
+    <!-- Navigation Header -->
+    <header class="bg-white/80 backdrop-blur-md sticky top-0 z-30 border-b border-amber-100 shadow-sm">
+        <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center text-xl shadow-inner">
+                    <i class="fa-solid fa-sun"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg text-slate-800 leading-tight">ぽかぽかノート</h1>
+                    <p class="text-xs text-slate-500">きょうの歩みをマイペースに</p>
+                </div>
+            </div>
+            <!-- Quick Date Switcher / Today Indicator -->
+            <div class="flex items-center space-x-2 bg-amber-50 px-3 py-1.5 rounded-full border border-amber-200/60">
+                <i class="fa-regular fa-calendar-check text-amber-600 text-sm"></i>
+                <span id="headerCurrentDate" class="text-xs font-bold text-amber-800">2026年8月5日(水)</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="max-w-3xl mx-auto px-4 pt-6 flex-1 w-full">
+
+        <!-- Encourage Banner -->
+        <div class="bg-gradient-to-r from-amber-50 via-orange-50 to-amber-50 border border-amber-200/70 rounded-3xl p-4 mb-6 shadow-sm flex items-start space-x-3">
+            <div class="text-amber-500 text-2xl mt-0.5"><i class="fa-solid fa-heart-pulse"></i></div>
+            <div class="flex-1 text-xs sm:text-sm text-slate-700 leading-relaxed">
+                <p class="font-bold text-amber-900 mb-0.5">おかえりなさい！</p>
+                <p>学校に行けた日も、おうちで休んだ日も、すべてが大切なステップです。今の気持ちをそのまま記録してみよう。</p>
+            </div>
+        </div>
+
+        <!-- Tab Controls -->
+        <div class="bg-slate-200/60 p-1.5 rounded-2xl flex space-x-1 mb-6 text-xs sm:text-sm font-medium overflow-x-auto">
+            <button onclick="switchTab('record')" id="tabBtn-record" class="flex-1 py-2.5 px-2 rounded-xl transition-all duration-200 text-center flex items-center justify-center space-x-1 sm:space-x-2 active-tab whitespace-nowrap">
+                <i class="fa-solid fa-pen-to-square"></i>
+                <span>きょうの記録</span>
+            </button>
+            <button onclick="switchTab('calendar')" id="tabBtn-calendar" class="flex-1 py-2.5 px-2 rounded-xl transition-all duration-200 text-center flex items-center justify-center space-x-1 sm:space-x-2 text-slate-600 hover:text-slate-900 whitespace-nowrap">
+                <i class="fa-solid fa-calendar-days"></i>
+                <span>あゆみ</span>
+            </button>
+            <button onclick="switchTab('achieve')" id="tabBtn-achieve" class="flex-1 py-2.5 px-2 rounded-xl transition-all duration-200 text-center flex items-center justify-center space-x-1 sm:space-x-2 text-slate-600 hover:text-slate-900 whitespace-nowrap">
+                <i class="fa-solid fa-star"></i>
+                <span>できたこと集</span>
+            </button>
+            <button onclick="switchTab('aichat')" id="tabBtn-aichat" class="flex-1 py-2.5 px-2 rounded-xl transition-all duration-200 text-center flex items-center justify-center space-x-1 sm:space-x-2 text-slate-600 hover:text-slate-900 whitespace-nowrap">
+                <i class="fa-solid fa-heart-circle-check text-amber-500"></i>
+                <span>AI相談室</span>
+            </button>
+            <button onclick="switchTab('settings')" id="tabBtn-settings" class="flex-1 py-2.5 px-2 rounded-xl transition-all duration-200 text-center flex items-center justify-center space-x-1 sm:space-x-2 text-slate-600 hover:text-slate-900 whitespace-nowrap">
+                <i class="fa-solid fa-gear"></i>
+                <span>共有・設定</span>
+            </button>
+        </div>
+
+        <!-- TAB 1: 今日記録する -->
+        <section id="tab-record" class="space-y-6">
+            <form id="recordForm" onsubmit="saveRecord(event)" class="space-y-6">
+
+                <!-- Target Date Selection -->
+                <div class="bg-white p-5 rounded-3xl border border-slate-100 shadow-sm flex items-center justify-between">
+                    <label for="recordDate" class="text-sm font-bold text-slate-700 flex items-center space-x-2">
+                        <i class="fa-regular fa-clock text-amber-500"></i>
+                        <span>記録する日付</span>
+                    </label>
+                    <input type="date" id="recordDate" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-400" onchange="loadDateRecord()">
+                </div>
+
+                <!-- Mood & Condition -->
+                <div class="bg-white p-5 rounded-3xl border border-slate-100 shadow-sm space-y-3">
+                    <h2 class="text-sm font-bold text-slate-800 flex items-center space-x-2">
+                        <i class="fa-regular fa-face-smile text-amber-500 text-base"></i>
+                        <span>きょうの気分・体調</span>
+                    </h2>
+                    <p class="text-xs text-slate-500">今の気持ちに一番近いものを選んでね</p>
+
+                    <div class="grid grid-cols-5 gap-2 pt-2">
+                        <button type="button" onclick="selectMood(5)" id="mood-5" class="mood-btn border-2 border-slate-100 hover:border-amber-300 rounded-2xl p-3 flex flex-col items-center justify-center transition-all bg-slate-50/50">
+                            <span class="text-3xl mb-1">😆</span>
+                            <span class="text-[10px] font-bold text-slate-600">絶好調</span>
+                        </button>
+                        <button type="button" onclick="selectMood(4)" id="mood-4" class="mood-btn border-2 border-slate-100 hover:border-amber-300 rounded-2xl p-3 flex flex-col items-center justify-center transition-all bg-slate-50/50">
+                            <span class="text-3xl mb-1">😊</span>
+                            <span class="text-[10px] font-bold text-slate-600">いい感じ</span>
+                        </button>
+                        <button type="button" onclick="selectMood(3)" id="mood-3" class="mood-btn border-2 border-slate-100 hover:border-amber-300 rounded-2xl p-3 flex flex-col items-center justify-center transition-all bg-slate-50/50">
+                            <span class="text-3xl mb-1">🙂</span>
+                            <span class="text-[10px] font-bold text-slate-600">ふつう</span>
+                        </button>
+                        <button type="button" onclick="selectMood(2)" id="mood-2" class="mood-btn border-2 border-slate-100 hover:border-amber-300 rounded-2xl p-3 flex flex-col items-center justify-center transition-all bg-slate-50/50">
+                            <span class="text-3xl mb-1">😕</span>
+                            <span class="text-[10px] font-bold text-slate-600">ちょい疲れ</span>
+                        </button>
+                        <button type="button" onclick="selectMood(1)" id="mood-1" class="mood-btn border-2 border-slate-100 hover:border-amber-300 rounded-2xl p-3 flex flex-col items-center justify-center transition-all bg-slate-50/50">
+                            <span class="text-3xl mb-1">😫</span>
+                            <span class="text-[10px] font-bold text-slate-600">ぐったり</span>
+                        </button>
+                    </div>
+
+                    <!-- Reason for Mood -->
+                    <div class="pt-3 border-t border-slate-100">
+                        <label for="moodReason" class="block text-xs font-bold text-slate-700 mb-1">
+                            きょうの気分の理由（書かなくてもOK・分かるところだけでOK）
+                        </label>
+                        <textarea id="moodReason" rows="2" placeholder="例: 朝すっきり起きられた、少しお腹が痛かった、天気が良くていい気持ちだった など" class="w-full bg-slate-50 border border-slate-200 rounded-2xl p-3 text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-400 resize-none"></textarea>
+                    </div>
+                </div>
+
+                <!-- School & Day Style -->
+                <div class="bg-white p-5 rounded-3xl border border-slate-100 shadow-sm space-y-4">
+                    <h2 class="text-sm font-bold text-slate-800 flex items-center space-x-2">
+                        <i class="fa-solid fa-school text-amber-500"></i>
+                        <span>きょうの過ごし方</span>
+                    </h2>
+
+                    <!-- Activity Type Selection -->
+                    <div class="grid grid-cols-2 gap-2">
+                        <label class="cursor-pointer">
+                            <input type="radio" name="attendanceType" value="full" class="peer hidden">
+                            <div class="p-3 rounded-2xl border-2 border-slate-100 peer-checked:border-amber-500 peer-checked:bg-amber-50 text-center transition-all h-full flex flex-col justify-center items-center">
+                                <span class="text-lg">🏫</span>
+                                <span class="text-xs font-bold text-slate-700 mt-1">通常登校</span>
+                            </div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="attendanceType" value="partial" class="peer hidden">
+                            <div class="p-3 rounded-2xl border-2 border-slate-100 peer-checked:border-amber-500 peer-checked:bg-amber-50 text-center transition-all h-full flex flex-col justify-center items-center">
+                                <span class="text-lg">🚶</span>
+                                <span class="text-xs font-bold text-slate-700 mt-1">遅刻・早退登校</span>
+                            </div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="attendanceType" value="medical" class="peer hidden">
+                            <div class="p-3 rounded-2xl border-2 border-slate-100 peer-checked:border-amber-500 peer-checked:bg-amber-50 text-center transition-all h-full flex flex-col justify-center items-center">
+                                <span class="text-lg">🏥</span>
+                                <span class="text-xs font-bold text-slate-700 mt-1">受診で欠席</span>
+                            </div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="attendanceType" value="home" class="peer hidden">
+                            <div class="p-3 rounded-2xl border-2 border-slate-100 peer-checked:border-amber-500 peer-checked:bg-amber-50 text-center transition-all h-full flex flex-col justify-center items-center">
+                                <span class="text-lg">🏠</span>
+                                <span class="text-xs font-bold text-slate-700 mt-1">おうちでエネルギー充電（休養）</span>
+                            </div>
+                        </label>
+                    </div>
+
+                    <!-- Time Inputs Container (Always available) -->
+                    <div id="timeInputsContainer" class="bg-slate-50 p-4 rounded-2xl border border-slate-200/80 space-y-3 transition-all">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-xs font-bold text-slate-700 flex items-center space-x-1">
+                                <i class="fa-regular fa-clock text-amber-500"></i>
+                                <span>登校・下校時刻の記録</span>
+                            </span>
+                            <span class="text-[10px] text-slate-400">（分かるところだけ・空欄OK）</span>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label for="arrivalTime" class="block text-xs text-slate-500 mb-1 font-medium">登校時刻（ついた時間）</label>
+                                <div class="flex space-x-1.5">
+                                    <input type="time" id="arrivalTime" class="flex-1 bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-400">
+                                    <button type="button" onclick="setCurrentTime('arrivalTime')" class="bg-amber-100 hover:bg-amber-200 text-amber-800 text-[11px] px-2.5 py-2 rounded-xl font-bold transition-all whitespace-nowrap">
+                                        今
+                                    </button>
+                                </div>
+                            </div>
+                            <div>
+                                <label for="departureTime" class="block text-xs text-slate-500 mb-1 font-medium">下校時刻（かえった時間）</label>
+                                <div class="flex space-x-1.5">
+                                    <input type="time" id="departureTime" class="flex-1 bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-400">
+                                    <button type="button" onclick="setCurrentTime('departureTime')" class="bg-amber-100 hover:bg-amber-200 text-amber-800 text-[11px] px-2.5 py-2 rounded-xl font-bold transition-all whitespace-nowrap">
+                                        今
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Small Steps / Done List -->
+                <div class="bg-white p-5 rounded-3xl border border-slate-100 shadow-sm space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-sm font-bold text-slate-800 flex items-center space-x-2">
+                            <i class="fa-solid fa-seedling text-emerald-500"></i>
+                            <span>きょうできたこと（できた数だけチェック！）</span>
+                        </h2>
+                        <span class="text-[10px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full font-bold">自分をほめよう</span>
+                    </div>
+                    <p class="text-xs text-slate-500">どんな小さなことでも素晴らしい「できたこと」です✨</p>
+
+                    <!-- Preset Options -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2" id="presetStepsContainer">
+                        <!-- Populated dynamically via JS -->
+                    </div>
+
+                    <!-- Custom Step Input -->
+                    <div class="pt-3">
+                        <label class="block text-xs text-slate-500 mb-1 font-medium">ほかにできたことがあれば追加しよう</label>
+                        <div class="flex space-x-2">
+                            <input type="text" id="customStepInput" placeholder="例: 1時間授業に参加できた、友達と話せた" class="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-amber-400">
+                            <button type="button" onclick="addCustomStep()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs px-3 py-2 rounded-xl font-bold transition-all">
+                                追加
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Submit Button -->
+                <button type="submit" class="w-full bg-gradient-to-r from-amber-400 to-orange-400 hover:from-amber-500 hover:to-orange-500 text-white font-bold py-4 rounded-2xl shadow-lg shadow-orange-200 transition-all transform active:scale-95 flex items-center justify-center space-x-2 text-base">
+                    <i class="fa-solid fa-heart"></i>
+                    <span>きょうの記録を保存する</span>
+                </button>
+            </form>
+
+            <!-- AI Encouragement Message Response Card -->
+            <div id="aiDailyCard" class="bg-gradient-to-br from-amber-50 via-orange-50 to-amber-100/70 p-5 rounded-3xl border border-amber-200 shadow-sm space-y-3 hidden transition-all">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center space-x-2">
+                        <div class="w-8 h-8 rounded-full bg-amber-200 text-amber-800 flex items-center justify-center text-sm font-bold">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i>
+                        </div>
+                        <h3 class="font-bold text-amber-900 text-sm">ぽかぽかAIからのメッセージ</h3>
+                    </div>
+                    <span class="text-[10px] bg-amber-200/80 text-amber-900 px-2.5 py-1 rounded-full font-bold">AIパートナー</span>
+                </div>
+                <div id="aiDailyText" class="text-xs text-slate-700 leading-relaxed font-medium min-h-[40px] flex items-center">
+                    <div class="flex items-center space-x-2 text-amber-700">
+                        <i class="fa-solid fa-circle-notch fa-spin"></i>
+                        <span>きょうの歩みをAIが振り返っています...</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 2: あゆみ（カレンダー・履歴） -->
+        <section id="tab-calendar" class="space-y-6 hidden">
+            <!-- Calendar Navigation Header -->
+            <div class="bg-white p-5 rounded-3xl border border-slate-100 shadow-sm flex items-center justify-between">
+                <button onclick="changeMonth(-1)" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition-all">
+                    <i class="fa-solid fa-chevron-left"></i>
+                </button>
+                <div class="text-base font-bold text-slate-800" id="calendarTitle">2026年 8月</div>
+                <button onclick="changeMonth(1)" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition-all">
+                    <i class="fa-solid fa-chevron-right"></i>
+                </button>
+            </div>
+
+            <!-- Calendar View Grid -->
+            <div class="bg-white p-5 rounded-3xl border border-slate-100 shadow-sm">
+                <div class="grid grid-cols-7 gap-1 text-center font-bold text-xs text-slate-400 mb-2">
+                    <div class="text-rose-400">日</div>
+                    <div>月</div>
+                    <div>火</div>
+                    <div>水</div>
+                    <div>木</div>
+                    <div>金</div>
+                    <div class="text-sky-400">土</div>
+                </div>
+                <div class="grid grid-cols-7 gap-1 text-center" id="calendarGrid">
+                    <!-- Dynamic Days -->
+                </div>
+            </div>
+
+            <!-- Mood Trend Line Chart -->
+            <div class="bg-white p-5 rounded-3xl border border-slate-100 shadow-sm space-y-3">
+                <h3 class="text-sm font-bold text-slate-800 flex items-center space-x-2">
+                    <i class="fa-solid fa-chart-line text-amber-500"></i>
+                    <span>今月の気分グラフ</span>
+                </h3>
+                <div class="h-44 w-full">
+                    <canvas id="moodChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Selected Day Detail View -->
+            <div id="dayDetailCard" class="bg-white p-5 rounded-3xl border border-slate-100 shadow-sm space-y-3 hidden">
+                <div class="flex justify-between items-center border-b border-slate-100 pb-2">
+                    <div class="font-bold text-amber-800 text-sm" id="detailDateStr">8月5日の記録</div>
+                    <button onclick="closeDetailCard()" class="text-xs text-slate-400 hover:text-slate-600">閉じる</button>
+                </div>
+                <div id="detailContent" class="space-y-2 text-xs text-slate-600">
+                    <!-- Populated via JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 3: できたこと集 -->
+        <section id="tab-achieve" class="space-y-6 hidden">
+            <!-- Stats Summary -->
+            <div class="grid grid-cols-2 gap-4">
+                <div class="bg-emerald-50 border border-emerald-100 p-4 rounded-3xl flex items-center space-x-3">
+                    <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center text-xl">
+                        <i class="fa-solid fa-award"></i>
+                    </div>
+                    <div>
+                        <p class="text-[11px] text-emerald-800 font-bold">積み重ねたできたこと</p>
+                        <p class="text-2xl font-bold text-emerald-900" id="totalStepsCount">0 <span class="text-xs font-normal">個</span></p>
+                    </div>
+                </div>
+                <div class="bg-amber-50 border border-amber-100 p-4 rounded-3xl flex items-center space-x-3">
+                    <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center text-xl">
+                        <i class="fa-solid fa-calendar-check"></i>
+                    </div>
+                    <div>
+                        <p class="text-[11px] text-amber-800 font-bold">記録した日数</p>
+                        <p class="text-2xl font-bold text-amber-900" id="totalDaysCount">0 <span class="text-xs font-normal">日</span></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- List of Achievements -->
+            <div class="bg-white p-5 rounded-3xl border border-slate-100 shadow-sm space-y-4">
+                <h3 class="text-sm font-bold text-slate-800 flex items-center space-x-2">
+                    <i class="fa-solid fa-box-archive text-amber-500"></i>
+                    <span>みんなの「できた！」ログ</span>
+                </h3>
+                <p class="text-xs text-slate-500">あなたが一つずつ積み重ねてきた大切ないっぽです。</p>
+
+                <div class="space-y-2 max-h-96 overflow-y-auto pr-1" id="achievementsList">
+                    <!-- Populated dynamically -->
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 5: ぽかぽかAI相談室 -->
+        <section id="tab-aichat" class="space-y-4 hidden">
+            <div class="bg-white p-5 rounded-3xl border border-slate-100 shadow-sm space-y-3">
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center text-xl">
+                        <i class="fa-solid fa-face-smile"></i>
+                    </div>
+                    <div>
+                        <h2 class="font-bold text-slate-800 text-sm">ぽかぽかAIおしゃべり部屋</h2>
+                        <p class="text-xs text-slate-500">否定しない、いつでもあなたの味方をしてくれるAIパートナーです</p>
+                    </div>
+                </div>
+
+                <!-- Quick Topic Buttons -->
+                <div class="pt-2">
+                    <p class="text-[11px] font-bold text-slate-500 mb-2">💡 たとえばこんなことを話してみてね：</p>
+                    <div class="flex flex-wrap gap-1.5">
+                        <button onclick="sendQuickAiChat('あした学校に行くのがちょっと不安で気が重いです。')" class="bg-amber-50 hover:bg-amber-100 border border-amber-200/70 text-amber-800 text-[11px] px-3 py-1.5 rounded-xl font-medium transition-all">
+                            学校に行くのが不安
+                        </button>
+                        <button onclick="sendQuickAiChat('今日はなんだか何もする気になれなくて、家でずっと休んでいました。')" class="bg-amber-50 hover:bg-amber-100 border border-amber-200/70 text-amber-800 text-[11px] px-3 py-1.5 rounded-xl font-medium transition-all">
+                            何もする気になれない
+                        </button>
+                        <button onclick="sendQuickAiChat('きょう自分なりにがんばったから、ほめてほしいです！')" class="bg-amber-50 hover:bg-amber-100 border border-amber-200/70 text-amber-800 text-[11px] px-3 py-1.5 rounded-xl font-medium transition-all">
+                            褒めてほしい！
+                        </button>
+                        <button onclick="sendQuickAiChat('自分のペースでいいんだよって、言ってほしいな。')" class="bg-amber-50 hover:bg-amber-100 border border-amber-200/70 text-amber-800 text-[11px] px-3 py-1.5 rounded-xl font-medium transition-all">
+                            話を聞いてほしいだけ
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Chat History Area -->
+            <div id="aiChatBox" class="bg-slate-50 p-4 rounded-3xl border border-slate-200/80 min-h-[260px] max-h-[380px] overflow-y-auto space-y-3">
+                <div class="flex items-start space-x-2">
+                    <div class="w-7 h-7 rounded-full bg-amber-200 text-amber-800 flex items-center justify-center text-xs shrink-0 mt-0.5">
+                        <i class="fa-solid fa-sun"></i>
+                    </div>
+                    <div class="bg-white border border-slate-200/80 p-3 rounded-2xl rounded-tl-none text-xs text-slate-700 max-w-[85%] leading-relaxed shadow-sm">
+                        こんにちは！ここは何を言っても大丈夫な安心できる場所だよ。嬉しかったこと、不安なこと、今日のできごと、なんでも自由に話してみてね 🌸
+                    </div>
+                </div>
+            </div>
+
+            <!-- Chat Input Controls -->
+            <div class="bg-white p-3 rounded-2xl border border-slate-200 flex space-x-2 shadow-sm">
+                <input type="text" id="aiChatInput" placeholder="今の気持ちやお話ししたいことを書いてね..." class="flex-1 bg-slate-50 border-0 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-amber-400" onkeydown="if(event.key==='Enter') sendAiChatMessage()">
+                <button onclick="sendAiChatMessage()" id="aiSendBtn" class="bg-amber-500 hover:bg-amber-600 text-white font-bold px-4 py-2 rounded-xl text-xs transition-all flex items-center space-x-1">
+                    <span>送信</span>
+                    <i class="fa-solid fa-paper-plane text-[10px]"></i>
+                </button>
+            </div>
+        </section>
+
+        <!-- TAB 4: 共有・設定 -->
+        <section id="tab-settings" class="space-y-6 hidden">
+            <!-- Report Export (For Teachers/Parents) -->
+            <div class="bg-white p-5 rounded-3xl border border-slate-100 shadow-sm space-y-3">
+                <h3 class="text-sm font-bold text-slate-800 flex items-center space-x-2">
+                    <i class="fa-solid fa-file-lines text-amber-500"></i>
+                    <span>先生やカウンセラーさんへの振り返り共有</span>
+                </h3>
+                <p class="text-xs text-slate-500">選択した期間の登校・体調状況をまとめて表示・印刷できます。</p>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                    <button onclick="generateReport()" class="bg-amber-500 hover:bg-amber-600 text-white font-bold py-2.5 px-4 rounded-xl text-xs transition-all flex items-center justify-center space-x-1">
+                        <i class="fa-solid fa-print"></i>
+                        <span>レポート用画面を表示</span>
+                    </button>
+                    <button onclick="generateAiReportAnalysis()" class="bg-gradient-to-r from-amber-400 to-orange-400 hover:from-amber-500 hover:to-orange-500 text-white font-bold py-2.5 px-4 rounded-xl text-xs transition-all flex items-center justify-center space-x-1 shadow-sm">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i>
+                        <span>AI分析・アドバイスを生成</span>
+                    </button>
+                </div>
+                <button onclick="copySummaryText()" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 px-4 rounded-xl text-xs transition-all flex items-center justify-center space-x-1">
+                    <i class="fa-solid fa-copy"></i>
+                    <span>要約テキストをコピー</span>
+                </button>
+
+                <!-- AI Analysis Output Card -->
+                <div id="aiReportAnalysisCard" class="bg-amber-50/70 border border-amber-200/80 p-4 rounded-2xl space-y-2 hidden">
+                    <div class="flex items-center space-x-2 font-bold text-amber-900 text-xs">
+                        <i class="fa-solid fa-robot"></i>
+                        <span>AIによる月間傾向・サポート見守りアドバイス</span>
+                    </div>
+                    <div id="aiReportAnalysisText" class="text-xs text-slate-700 leading-relaxed font-normal whitespace-pre-wrap"></div>
+                </div>
+            </div>
+
+            <!-- API Key Configuration (Optional) -->
+            <div class="bg-white p-5 rounded-3xl border border-slate-100 shadow-sm space-y-3">
+                <h3 class="text-sm font-bold text-slate-800 flex items-center space-x-2">
+                    <i class="fa-solid fa-key text-amber-500"></i>
+                    <span>AI設定（Gemini APIキーの設定）</span>
+                </h3>
+                <p class="text-xs text-slate-500">独自のGemini APIキーを使用したい場合は入力してください（空白でも標準の環境で動作します）。</p>
+                <div class="flex space-x-2">
+                    <input type="password" id="customApiKey" placeholder="APIキーを入力 (任意)" class="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-amber-400">
+                    <button onclick="saveApiKey()" class="bg-slate-800 hover:bg-slate-900 text-white font-bold px-4 py-2 rounded-xl text-xs transition-all">
+                        保存
+                    </button>
+                </div>
+            </div>
+
+            <!-- Data Management -->
+            <div class="bg-white p-5 rounded-3xl border border-slate-100 shadow-sm space-y-4">
+                <h3 class="text-sm font-bold text-slate-800 flex items-center space-x-2">
+                    <i class="fa-solid fa-database text-amber-500"></i>
+                    <span>データ管理</span>
+                </h3>
+
+                <div class="flex flex-col space-y-2">
+                    <button onclick="exportData()" class="w-full text-left bg-slate-50 hover:bg-slate-100 p-3 rounded-2xl text-xs font-bold text-slate-700 flex items-center justify-between transition-all">
+                        <span><i class="fa-solid fa-download text-amber-500 mr-2"></i>バックアップデータの保存 (JSON)</span>
+                        <i class="fa-solid fa-chevron-right text-slate-400"></i>
+                    </button>
+                    <label class="w-full text-left bg-slate-50 hover:bg-slate-100 p-3 rounded-2xl text-xs font-bold text-slate-700 flex items-center justify-between transition-all cursor-pointer">
+                        <span><i class="fa-solid fa-upload text-amber-500 mr-2"></i>バックアップデータの復元</span>
+                        <input type="file" id="importFile" accept=".json" class="hidden" onchange="importData(event)">
+                        <i class="fa-solid fa-chevron-right text-slate-400"></i>
+                    </label>
+                    <button onclick="clearAllData()" class="w-full text-left bg-rose-50 hover:bg-rose-100 p-3 rounded-2xl text-xs font-bold text-rose-600 flex items-center justify-between transition-all">
+                        <span><i class="fa-solid fa-trash-can mr-2"></i>すべての記録を削除（初期化）</span>
+                        <i class="fa-solid fa-chevron-right text-rose-300"></i>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Print Preview Modal -->
+    <div id="reportModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+            <div class="p-4 bg-amber-50 border-b border-amber-100 flex justify-between items-center">
+                <h3 class="font-bold text-amber-900 text-sm"><i class="fa-solid fa-clipboard-list mr-2"></i>月間振り返りレポート</h3>
+                <button onclick="closeReportModal()" class="w-8 h-8 rounded-full bg-white hover:bg-slate-100 text-slate-500 flex items-center justify-center text-xs">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div id="reportModalContent" class="p-6 overflow-y-auto space-y-4 text-xs text-slate-700">
+                <!-- Dynamically Generated Report Content -->
+            </div>
+            <div class="p-4 bg-slate-50 border-t border-slate-100 flex justify-end space-x-2">
+                <button onclick="window.print()" class="bg-amber-500 text-white font-bold px-4 py-2 rounded-xl text-xs hover:bg-amber-600 transition-all">
+                    <i class="fa-solid fa-print mr-1"></i> 印刷する
+                </button>
+                <button onclick="closeReportModal()" class="bg-slate-200 text-slate-700 font-bold px-4 py-2 rounded-xl text-xs hover:bg-slate-300 transition-all">
+                    閉じる
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-6 left-1/2 transform -translate-x-1/2 bg-slate-800/90 text-white text-xs font-medium px-5 py-3 rounded-full shadow-lg z-50 transition-all opacity-0 pointer-events-none flex items-center space-x-2">
+        <span id="toastIcon">✨</span>
+        <span id="toastMsg">記録を保存しました！</span>
+    </div>
+
+    <script>
+        // Preset Steps Definition (School Activities Focus)
+        const PRESET_STEPS = [
+            "校門・昇降口まで行くことができた",
+            "自分の席に座って過ごせた",
+            "1時間以上の授業に参加できた",
+            "先生や友達にあいさつ・会話ができた",
+            "給食やお弁当を食べられた",
+            "休み時間をリラックスして過ごせた",
+            "授業のノートやワークに取り組めた",
+            "部活動・委員会・掃除などの活動に参加できた"
+        ];
+
+        // State variables
+        let appData = JSON.parse(localStorage.getItem('popa_app_data')) || {};
+        let selectedMood = 3;
+        let currentCalendarDate = new Date();
+        let moodChartInstance = null;
+
+        async function fetchGeminiAPI(systemPrompt, userQuery) {
+            const savedKey = localStorage.getItem('popa_gemini_api_key') || "";
+            const apiKey = savedKey; 
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+            const payload = {
+                contents: [{ parts: [{ text: userQuery }] }],
+                systemInstruction: {
+                    parts: [{ text: systemPrompt }]
+                }
+            };
+
+            let retries = 0;
+            const maxRetries = 3;
+            let delay = 1000;
+
+            while (retries <= maxRetries) {
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    if (!response.ok) {
+                        throw new Error(`HTTP Error: ${response.status}`);
+                    }
+                    const result = await response.json();
+                    const text = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (!text) throw new Error("Empty AI response");
+                    return text;
+                } catch (err) {
+                    retries++;
+                    if (retries > maxRetries) throw err;
+                    await new Promise(res => setTimeout(res, delay));
+                    delay *= 2;
+                }
+            }
+        }
+
+        function saveApiKey() {
+            const keyInput = document.getElementById('customApiKey').value.trim();
+            if (keyInput) {
+                localStorage.setItem('popa_gemini_api_key', keyInput);
+                showToast('APIキーを保存しました', '🔑');
+            } else {
+                localStorage.removeItem('popa_gemini_api_key');
+                showToast('APIキーを解除しました（標準環境で動作）', '⚙️');
+            }
+        }
+
+        window.onload = function() {
+            const todayStr = getTodayKey();
+            document.getElementById('recordDate').value = todayStr;
+            updateHeaderDate(todayStr);
+
+            const storedKey = localStorage.getItem('popa_gemini_api_key');
+            if (storedKey) {
+                document.getElementById('customApiKey').value = storedKey;
+            }
+
+            renderPresetSteps();
+            loadDateRecord();
+            renderCalendar();
+            updateStats();
+        };
+
+        function getTodayKey() {
+            const now = new Date();
+            const yyyy = now.getFullYear();
+            const mm = String(now.getMonth() + 1).padStart(2, '0');
+            const dd = String(now.getDate()).padStart(2, '0');
+            return `${yyyy}-${mm}-${dd}`;
+        }
+
+        function updateHeaderDate(dateStr) {
+            if (!dateStr) return;
+            const [y, m, d] = dateStr.split('-');
+            const dateObj = new Date(y, m - 1, d);
+            const days = ['日', '月', '火', '水', '木', '金', '土'];
+            const dayName = days[dateObj.getDay()];
+            document.getElementById('headerCurrentDate').textContent = `${y}年${parseInt(m)}月${parseInt(d)}日(${dayName})`;
+        }
+
+        function switchTab(tabName) {
+            const tabs = ['record', 'calendar', 'achieve', 'aichat', 'settings'];
+            tabs.forEach(t => {
+                const el = document.getElementById(`tab-${t}`);
+                const btn = document.getElementById(`tabBtn-${t}`);
+                if (el) el.classList.add('hidden');
+                if (btn) {
+                    btn.classList.remove('active-tab');
+                    btn.classList.add('text-slate-600');
+                }
+            });
+
+            const activeEl = document.getElementById(`tab-${tabName}`);
+            const activeBtn = document.getElementById(`tabBtn-${tabName}`);
+            if (activeEl) activeEl.classList.remove('hidden');
+            if (activeBtn) {
+                activeBtn.classList.add('active-tab');
+                activeBtn.classList.remove('text-slate-600');
+            }
+
+            if (tabName === 'calendar') {
+                renderCalendar();
+                renderMoodChart();
+            } else if (tabName === 'achieve') {
+                renderAchievements();
+                updateStats();
+            }
+        }
+
+        function selectMood(level) {
+            selectedMood = level;
+            for (let i = 1; i <= 5; i++) {
+                const btn = document.getElementById(`mood-${i}`);
+                if (btn) {
+                    if (i === level) {
+                        btn.classList.add('border-amber-500', 'bg-amber-50', 'ring-2', 'ring-amber-200');
+                        btn.classList.remove('border-slate-100', 'bg-slate-50/50');
+                    } else {
+                        btn.classList.remove('border-amber-500', 'bg-amber-50', 'ring-2', 'ring-amber-200');
+                        btn.classList.add('border-slate-100', 'bg-slate-50/50');
+                    }
+                }
+            }
+        }
+
+        function renderPresetSteps() {
+            const container = document.getElementById('presetStepsContainer');
+            if (!container) return;
+            container.innerHTML = '';
+            PRESET_STEPS.forEach((stepText) => {
+                container.innerHTML += `
+                    <label class="flex items-center space-x-2 bg-slate-50 p-2.5 rounded-2xl cursor-pointer border border-slate-200/80 hover:bg-amber-50/50 transition-all">
+                        <input type="checkbox" value="${escapeHtml(stepText)}" class="step-checkbox rounded text-amber-500 focus:ring-amber-400 w-4 h-4">
+                        <span class="text-xs text-slate-700 font-medium">${escapeHtml(stepText)}</span>
+                    </label>
+                `;
+            });
+        }
+
+        function addCustomStep() {
+            const input = document.getElementById('customStepInput');
+            const val = input.value.trim();
+            if (!val) return;
+
+            const container = document.getElementById('presetStepsContainer');
+            container.insertAdjacentHTML('beforeend', `
+                <label class="flex items-center space-x-2 bg-amber-50/60 p-2.5 rounded-2xl cursor-pointer border border-amber-200/60 transition-all">
+                    <input type="checkbox" value="${escapeHtml(val)}" checked class="step-checkbox rounded text-amber-500 focus:ring-amber-400 w-4 h-4">
+                    <span class="text-xs text-slate-700 font-medium">${escapeHtml(val)}</span>
+                </label>
+            `);
+            input.value = '';
+            showToast('「できたこと」項目を追加しました', '🌱');
+        }
+
+        function setCurrentTime(inputId) {
+            const now = new Date();
+            const hh = String(now.getHours()).padStart(2, '0');
+            const mm = String(now.getMinutes()).padStart(2, '0');
+            const el = document.getElementById(inputId);
+            if (el) {
+                el.value = `${hh}:${mm}`;
+                showToast('現在時刻を入力しました', '⏰');
+            }
+        }
+
+        function toggleTimeInputs() {
+            // Keep time inputs visible and accessible
+        }
+
+        async function saveRecord(e) {
+            e.preventDefault();
+            const dateKey = document.getElementById('recordDate').value;
+            if (!dateKey) return;
+
+            const attendanceType = document.querySelector('input[name="attendanceType"]:checked')?.value || 'home';
+            const arrivalTime = document.getElementById('arrivalTime').value;
+            const departureTime = document.getElementById('departureTime').value;
+
+            const checkedBoxes = document.querySelectorAll('.step-checkbox:checked');
+            const doneSteps = Array.from(checkedBoxes).map(cb => cb.value);
+
+            const moodReason = document.getElementById('moodReason').value;
+
+            appData[dateKey] = {
+                mood: selectedMood,
+                moodReason: moodReason,
+                attendanceType: attendanceType,
+                arrivalTime: arrivalTime,
+                departureTime: departureTime,
+                doneSteps: doneSteps,
+                updatedAt: new Date().toISOString()
+            };
+
+            localStorage.setItem('popa_app_data', JSON.stringify(appData));
+
+            if (typeof confetti === 'function') {
+                confetti({
+                    particleCount: 50,
+                    spread: 60,
+                    origin: { y: 0.8 },
+                    colors: ['#ed8936', '#f6ad55', '#48bb78', '#4299e1']
+                });
+            }
+
+            showToast('きょうの記録を大切に保存しました！', '🌸');
+            updateStats();
+
+            generateAiDailyFeedback(appData[dateKey]);
+        }
+
+        function loadDateRecord() {
+            const dateKey = document.getElementById('recordDate').value;
+            updateHeaderDate(dateKey);
+            const record = appData[dateKey];
+
+            renderPresetSteps();
+
+            if (record) {
+                selectMood(record.mood || 3);
+                document.getElementById('moodReason').value = record.moodReason || record.memo || '';
+                
+                const radio = document.querySelector(`input[name="attendanceType"][value="${record.attendanceType}"]`);
+                if (radio) radio.checked = true;
+
+                document.getElementById('arrivalTime').value = record.arrivalTime || '';
+                document.getElementById('departureTime').value = record.departureTime || '';
+
+                if (record.doneSteps && record.doneSteps.length > 0) {
+                    record.doneSteps.forEach(stepText => {
+                        let matched = false;
+                        document.querySelectorAll('.step-checkbox').forEach(cb => {
+                            if (cb.value === stepText) {
+                                cb.checked = true;
+                                matched = true;
+                            }
+                        });
+                        if (!matched) {
+                            const container = document.getElementById('presetStepsContainer');
+                            container.insertAdjacentHTML('beforeend', `
+                                <label class="flex items-center space-x-2 bg-amber-50/60 p-2.5 rounded-2xl cursor-pointer border border-amber-200/60 transition-all">
+                                    <input type="checkbox" value="${escapeHtml(stepText)}" checked class="step-checkbox rounded text-amber-500 focus:ring-amber-400 w-4 h-4">
+                                    <span class="text-xs text-slate-700 font-medium">${escapeHtml(stepText)}</span>
+                                </label>
+                            `);
+                        }
+                    });
+                }
+            } else {
+                selectMood(3);
+                document.getElementById('moodReason').value = '';
+                const homeRadio = document.querySelector('input[name="attendanceType"][value="home"]');
+                if (homeRadio) homeRadio.checked = true;
+                document.getElementById('arrivalTime').value = '';
+                document.getElementById('departureTime').value = '';
+            }
+            toggleTimeInputs();
+        }
+
+        async function generateAiDailyFeedback(record) {
+            const card = document.getElementById('aiDailyCard');
+            const textEl = document.getElementById('aiDailyText');
+            if (!card || !textEl) return;
+            card.classList.remove('hidden');
+            textEl.innerHTML = `
+                <div class="flex items-center space-x-2 text-amber-700">
+                    <i class="fa-solid fa-circle-notch fa-spin"></i>
+                    <span>きょうの歩みをAIが振り返っています...</span>
+                </div>
+            `;
+
+            const moodMap = { 5: '絶好調😆', 4: 'いい感じ😊', 3: 'ふつう🙂', 2: 'ちょい疲れ😕', 1: 'ぐったり😫' };
+            const attMap = { 'full': '通常登校', 'partial': '遅刻・早退登校', 'medical': '受診で欠席', 'home': 'おうちで休養・エネルギー充電' };
+
+            const sysPrompt = "あなたは不登校傾向や学校に悩む小中高生に優しく寄り添う親身なAIカウンセラーです。説教や「明日も頑張ろう」といったプレッシャーは絶対に与えず、生徒が記録した今日の状態や小さな「できたこと」を否定せずにそのまま承認し、温かく労ってください。2〜3文程度で優しく語りかけてください。";
+            const userPrompt = `今日の記録:
+・気分: ${moodMap[record.mood] || 'ふつう'}
+・気分の理由: ${record.moodReason || '特になし'}
+・過ごし方: ${attMap[record.attendanceType]}
+・登校時刻: ${record.arrivalTime || '入力なし'}
+・下校時刻: ${record.departureTime || '入力なし'}
+・できたこと: ${record.doneSteps && record.doneSteps.length > 0 ? record.doneSteps.join('、') : '静かに休み過ごせた'}`;
+
+            try {
+                const aiMsg = await fetchGeminiAPI(sysPrompt, userPrompt);
+                textEl.textContent = aiMsg;
+            } catch (err) {
+                textEl.textContent = "今日もおつかれさまでした🌸 あなたのペースでゆっくり進んでいきましょうね。";
+            }
+        }
+
+        async function sendAiChatMessage() {
+            const input = document.getElementById('aiChatInput');
+            const userMsg = input.value.trim();
+            if (!userMsg) return;
+
+            appendChatMessage(userMsg, 'user');
+            input.value = '';
+
+            const chatBox = document.getElementById('aiChatBox');
+            const loadingId = 'ai-loading-' + Date.now();
+            
+            chatBox.insertAdjacentHTML('beforeend', `
+                <div id="${loadingId}" class="flex items-start space-x-2">
+                    <div class="w-7 h-7 rounded-full bg-amber-200 text-amber-800 flex items-center justify-center text-xs shrink-0 mt-0.5">
+                        <i class="fa-solid fa-sun"></i>
+                    </div>
+                    <div class="bg-white border border-slate-200/80 p-3 rounded-2xl rounded-tl-none text-xs text-amber-700 max-w-[85%] flex items-center space-x-2 shadow-sm">
+                        <i class="fa-solid fa-circle-notch fa-spin"></i>
+                        <span>AIが考えています...</span>
+                    </div>
+                </div>
+            `);
+            chatBox.scrollTop = chatBox.scrollHeight;
+
+            const sysPrompt = "あなたは小中高生の不登校や悩み・不安に寄り添う親切で優しいAI相談相手です。柔らかく親しみやすい口調（「〜だよ」「〜かな」「すごいね」）を使い、決して正論で論破したり登校を強要したりせず、共感と安心感を与える返答をしてください。適度に絵文字を交えて150文字程度で答えてください。";
+
+            try {
+                const reply = await fetchGeminiAPI(sysPrompt, userMsg);
+                document.getElementById(loadingId)?.remove();
+                appendChatMessage(reply, 'ai');
+            } catch (err) {
+                document.getElementById(loadingId)?.remove();
+                appendChatMessage("ごめんね、うまくお返事が届かなかったみたい。でも、いつでもあなたの味方だよ。焦らず話そうね。", 'ai');
+            }
+        }
+
+        function sendQuickAiChat(text) {
+            document.getElementById('aiChatInput').value = text;
+            sendAiChatMessage();
+        }
+
+        function appendChatMessage(text, sender) {
+            const chatBox = document.getElementById('aiChatBox');
+            if (!chatBox) return;
+            if (sender === 'user') {
+                chatBox.insertAdjacentHTML('beforeend', `
+                    <div class="flex justify-end">
+                        <div class="bg-amber-500 text-white p-3 rounded-2xl rounded-tr-none text-xs max-w-[85%] leading-relaxed shadow-sm font-medium">
+                            ${escapeHtml(text)}
+                        </div>
+                    </div>
+                `);
+            } else {
+                chatBox.insertAdjacentHTML('beforeend', `
+                    <div class="flex items-start space-x-2">
+                        <div class="w-7 h-7 rounded-full bg-amber-200 text-amber-800 flex items-center justify-center text-xs shrink-0 mt-0.5">
+                            <i class="fa-solid fa-sun"></i>
+                        </div>
+                        <div class="bg-white border border-slate-200/80 p-3 rounded-2xl rounded-tl-none text-xs text-slate-700 max-w-[85%] leading-relaxed shadow-sm">
+                            ${escapeHtml(text)}
+                        </div>
+                    </div>
+                `);
+            }
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return str.replace(/[&<>"']/g, function(m) {
+                return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[m];
+            });
+        }
+
+        async function generateAiReportAnalysis() {
+            const card = document.getElementById('aiReportAnalysisCard');
+            const textEl = document.getElementById('aiReportAnalysisText');
+            if (!card || !textEl) return;
+            card.classList.remove('hidden');
+            textEl.innerHTML = `<span class="text-amber-700"><i class="fa-solid fa-circle-notch fa-spin mr-1"></i>今月の記録をAIがポジティブに分析中...</span>`;
+
+            const year = currentCalendarDate.getFullYear();
+            const month = currentCalendarDate.getMonth() + 1;
+            const records = Object.keys(appData)
+                .filter(k => k.startsWith(`${year}-${String(month).padStart(2,'0')}`))
+                .map(k => appData[k]);
+
+            if (records.length === 0) {
+                textEl.textContent = "今月の記録がまだありません。記録が増えると、AIが月間傾向と関わり方のアドバイスを生成します。";
+                return;
+            }
+
+            const sysPrompt = "あなたは不登校支援の専門スクールカウンセラーです。保護者や学校の先生向けに、生徒が1ヶ月間に蓄積した記録の要約と、周りの大人が心がけるべき温かい関わり方のアドバイス（3つのポイント）を作成してください。文章は丁寧で温かく、希望を与えるトーンにしてください。";
+            
+            const summaryData = records.map(r => `気分:${r.mood}/5, 過ごし方:${r.attendanceType}, 理由:${r.moodReason||'なし'}, できたこと:${r.doneSteps?r.doneSteps.length:0}件`).join('\n');
+            const userPrompt = `${year}年${month}月の児童・生徒の体調＆登校記録データ:\n${summaryData}\n\n上記に基づき、以下2点を含めた要約レポートを作成してください:\n1. 今月の頑張りと傾向の温かいまとめ\n2. 保護者や先生への具体的な寄り添いアドバイス（3点）`;
+
+            try {
+                const analysisText = await fetchGeminiAPI(sysPrompt, userPrompt);
+                textEl.textContent = analysisText;
+            } catch (err) {
+                textEl.textContent = "今月も自分のペースで記録に取り組めました。周囲の大人は焦らず見守り、小さな挑戦を認めてあげましょう。";
+            }
+        }
+
+        function renderCalendar() {
+            const grid = document.getElementById('calendarGrid');
+            if (!grid) return;
+            grid.innerHTML = '';
+
+            const year = currentCalendarDate.getFullYear();
+            const month = currentCalendarDate.getMonth();
+
+            document.getElementById('calendarTitle').textContent = `${year}年 ${month + 1}月`;
+
+            const firstDayIndex = new Date(year, month, 1).getDay();
+            const lastDay = new Date(year, month + 1, 0).getDate();
+
+            const moodEmojis = { 5: '😆', 4: '😊', 3: '🙂', 2: '😕', 1: '😫' };
+            const attendanceBadges = {
+                'full': '🏫',
+                'partial': '🚶',
+                'medical': '🏥',
+                'home': '🏠'
+            };
+
+            for (let i = 0; i < firstDayIndex; i++) {
+                grid.innerHTML += `<div class="h-16 bg-slate-50/30 rounded-2xl"></div>`;
+            }
+
+            for (let day = 1; day <= lastDay; day++) {
+                const dateKey = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                const record = appData[dateKey];
+
+                let moodEmojiHtml = '';
+                let attIconHtml = '';
+
+                if (record) {
+                    moodEmojiHtml = `<span class="text-xs">${moodEmojis[record.mood] || ''}</span>`;
+                    attIconHtml = `<span class="text-[10px]">${attendanceBadges[record.attendanceType] || ''}</span>`;
+                }
+
+                grid.innerHTML += `
+                    <div onclick="showDayDetail('${dateKey}')" class="h-16 p-1 border border-slate-100 rounded-2xl flex flex-col justify-between items-center cursor-pointer hover:bg-amber-50/60 transition-all ${record ? 'bg-amber-50/20' : 'bg-white'}">
+                        <span class="text-[11px] font-bold text-slate-600">${day}</span>
+                        <div class="flex items-center space-x-0.5">
+                            ${moodEmojiHtml}
+                            ${attIconHtml}
+                        </div>
+                        <div class="text-[9px] text-emerald-600 font-bold">
+                            ${record && record.doneSteps ? record.doneSteps.length + '得' : ''}
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        function changeMonth(delta) {
+            currentCalendarDate.setMonth(currentCalendarDate.getMonth() + delta);
+            renderCalendar();
+            renderMoodChart();
+        }
+
+        function renderMoodChart() {
+            const chartEl = document.getElementById('moodChart');
+            if (!chartEl) return;
+            const ctx = chartEl.getContext('2d');
+            const year = currentCalendarDate.getFullYear();
+            const month = currentCalendarDate.getMonth();
+            const lastDay = new Date(year, month + 1, 0).getDate();
+
+            const labels = [];
+            const dataPoints = [];
+
+            for (let day = 1; day <= lastDay; day++) {
+                labels.push(`${day}日`);
+                const dateKey = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                const rec = appData[dateKey];
+                dataPoints.push(rec ? rec.mood : null);
+            }
+
+            if (moodChartInstance) {
+                moodChartInstance.destroy();
+            }
+
+            moodChartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: '気分の波',
+                        data: dataPoints,
+                        borderColor: '#f6ad55',
+                        backgroundColor: 'rgba(246, 173, 85, 0.15)',
+                        borderWidth: 3,
+                        tension: 0.3,
+                        spanGaps: true,
+                        pointRadius: 4,
+                        pointBackgroundColor: '#ed8936'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            min: 1,
+                            max: 5,
+                            ticks: {
+                                stepSize: 1,
+                                callback: function(value) {
+                                    const labelsMap = { 5: '😆 絶好調', 4: '😊 いい感じ', 3: '🙂 ふつう', 2: '😕 ちょい疲れ', 1: '😫 ぐったり' };
+                                    return labelsMap[value] || value;
+                                }
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false }
+                    }
+                }
+            });
+        }
+
+        function showDayDetail(dateKey) {
+            const card = document.getElementById('dayDetailCard');
+            const content = document.getElementById('detailContent');
+            const title = document.getElementById('detailDateStr');
+
+            if (!card || !content || !title) return;
+
+            const [y, m, d] = dateKey.split('-');
+            title.textContent = `${y}年${parseInt(m)}月${parseInt(d)}日の記録`;
+
+            const rec = appData[dateKey];
+
+            if (!rec) {
+                content.innerHTML = `<p class="text-slate-400 italic">この日の記録はありません。</p>`;
+            } else {
+                const attendanceLabels = {
+                    'full': '🏫 通常登校',
+                    'partial': '🚶 遅刻・早退登校',
+                    'medical': '🏥 受診で欠席',
+                    'home': '🏠 おうちでエネルギー充電'
+                };
+                const moodEmojis = { 5: '😆 絶好調', 4: '😊 いい感じ', 3: '🙂 ふつう', 2: '😕 ちょい疲れ', 1: '😫 ぐったり' };
+
+                let stepsListHtml = rec.doneSteps && rec.doneSteps.length > 0 
+                    ? rec.doneSteps.map(s => `<li class="text-emerald-700">・ ${escapeHtml(s)}</li>`).join('')
+                    : '<li class="text-slate-400">記録なし</li>';
+
+                const reasonText = rec.moodReason || rec.memo || '';
+
+                content.innerHTML = `
+                    <div class="grid grid-cols-2 gap-2 bg-slate-50 p-3 rounded-2xl">
+                        <div><span class="font-bold">気分:</span> ${moodEmojis[rec.mood] || '-'}</div>
+                        <div><span class="font-bold">過ごし方:</span> ${attendanceLabels[rec.attendanceType] || '-'}</div>
+                        ${rec.arrivalTime ? `<div><span class="font-bold">登校:</span> ${escapeHtml(rec.arrivalTime)}</div>` : ''}
+                        ${rec.departureTime ? `<div><span class="font-bold">下校:</span> ${escapeHtml(rec.departureTime)}</div>` : ''}
+                    </div>
+                    ${reasonText ? `
+                        <div>
+                            <span class="font-bold block mb-1">気分の理由:</span>
+                            <p class="bg-amber-50/50 p-3 rounded-2xl text-slate-700 border border-amber-100">${escapeHtml(reasonText)}</p>
+                        </div>
+                    ` : ''}
+                    <div>
+                        <span class="font-bold block mb-1">できたこと:</span>
+                        <ul class="space-y-0.5 bg-emerald-50/50 p-3 rounded-2xl border border-emerald-100">
+                            ${stepsListHtml}
+                        </ul>
+                    </div>
+                `;
+            }
+            card.classList.remove('hidden');
+        }
+
+        function closeDetailCard() {
+            document.getElementById('dayDetailCard')?.classList.add('hidden');
+        }
+
+        function renderAchievements() {
+            const list = document.getElementById('achievementsList');
+            if (!list) return;
+            list.innerHTML = '';
+
+            const sortedDates = Object.keys(appData).sort((a,b) => b.localeCompare(a));
+
+            let count = 0;
+            sortedDates.forEach(dateKey => {
+                const rec = appData[dateKey];
+                if (rec && rec.doneSteps && rec.doneSteps.length > 0) {
+                    rec.doneSteps.forEach(step => {
+                        count++;
+                        list.innerHTML += `
+                            <div class="bg-gradient-to-r from-emerald-50 to-teal-50 p-3 rounded-2xl border border-emerald-100 flex items-center justify-between">
+                                <div class="flex items-center space-x-2">
+                                    <span class="text-emerald-500"><i class="fa-solid fa-circle-check"></i></span>
+                                    <span class="text-xs font-bold text-slate-700">${escapeHtml(step)}</span>
+                                </div>
+                                <span class="text-[10px] text-slate-400 font-medium">${dateKey}</span>
+                            </div>
+                        `;
+                    });
+                }
+            });
+
+            if (count === 0) {
+                list.innerHTML = `<p class="text-xs text-slate-400 italic text-center py-6">まだ「できたこと」の記録がありません。きょうできたことをひとつチェックしてみよう！</p>`;
+            }
+        }
+
+        function updateStats() {
+            const keys = Object.keys(appData);
+            let totalSteps = 0;
+
+            keys.forEach(k => {
+                if (appData[k].doneSteps) {
+                    totalSteps += appData[k].doneSteps.length;
+                }
+            });
+
+            const stepsEl = document.getElementById('totalStepsCount');
+            const daysEl = document.getElementById('totalDaysCount');
+            if (stepsEl) stepsEl.innerHTML = `${totalSteps} <span class="text-xs font-normal">個</span>`;
+            if (daysEl) daysEl.innerHTML = `${keys.length} <span class="text-xs font-normal">日</span>`;
+        }
+
+        function generateReport() {
+            const modal = document.getElementById('reportModal');
+            const content = document.getElementById('reportModalContent');
+            if (!modal || !content) return;
+
+            const year = currentCalendarDate.getFullYear();
+            const month = currentCalendarDate.getMonth() + 1;
+
+            const attendanceLabels = {
+                'full': '通常登校',
+                'partial': '遅刻・早退登校',
+                'medical': '受診で欠席',
+                'home': 'おうち充電'
+            };
+
+            const moodEmojis = { 5: '😆', 4: '😊', 3: '🙂', 2: '😕', 1: '😫' };
+
+            let tableRowsHtml = '';
+            const sortedKeys = Object.keys(appData).filter(k => k.startsWith(`${year}-${String(month).padStart(2,'0')}`)).sort();
+
+            sortedKeys.forEach(k => {
+                const rec = appData[k];
+                const dayNum = parseInt(k.split('-')[2]);
+                const timeStr = (rec.arrivalTime || rec.departureTime) ? `${rec.arrivalTime || ''}〜${rec.departureTime || ''}` : '-';
+                const stepsStr = rec.doneSteps ? rec.doneSteps.join(', ') : '-';
+
+                tableRowsHtml += `
+                    <tr class="border-b border-slate-100">
+                        <td class="py-2 px-1 font-bold text-center">${dayNum}日</td>
+                        <td class="py-2 px-1 text-center">${moodEmojis[rec.mood] || '-'}</td>
+                        <td class="py-2 px-1">${attendanceLabels[rec.attendanceType] || '-'}</td>
+                        <td class="py-2 px-1 text-slate-500">${escapeHtml(timeStr)}</td>
+                        <td class="py-2 px-1 text-slate-600">${escapeHtml(stepsStr)}</td>
+                    </tr>
+                `;
+            });
+
+            content.innerHTML = `
+                <div class="text-center pb-3 border-b border-slate-200">
+                    <h2 class="text-base font-bold text-slate-800">${year}年${month}月 サポートレポート（振り返り）</h2>
+                    <p class="text-[11px] text-slate-500">作成日: ${getTodayKey()}</p>
+                </div>
+
+                <div class="space-y-2">
+                    <h4 class="font-bold text-amber-900">■ 今月の登校・過ごし方一覧</h4>
+                    <table class="w-full text-left text-xs border-collapse">
+                        <thead>
+                            <tr class="bg-slate-100 text-slate-600 border-b border-slate-200">
+                                <th class="py-1 px-1 text-center">日付</th>
+                                <th class="py-1 px-1 text-center">気分</th>
+                                <th class="py-1 px-1">過ごし方</th>
+                                <th class="py-1 px-1">時間</th>
+                                <th class="py-1 px-1">できたこと・歩み</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${tableRowsHtml || '<tr><td colspan="5" class="py-4 text-center text-slate-400">データがありません</td></tr>'}
+                        </tbody>
+                    </table>
+                </div>
+            `;
+
+            modal.classList.remove('hidden');
+        }
+
+        function closeReportModal() {
+            document.getElementById('reportModal')?.classList.add('hidden');
+        }
+
+        function copySummaryText() {
+            const year = currentCalendarDate.getFullYear();
+            const month = currentCalendarDate.getMonth() + 1;
+            let text = `【${year}年${month}月 ぽかぽかノート記録】\n`;
+
+            const sortedKeys = Object.keys(appData).filter(k => k.startsWith(`${year}-${String(month).padStart(2,'0')}`)).sort();
+            sortedKeys.forEach(k => {
+                const rec = appData[k];
+                text += `${k}: 気分[${rec.mood}] 過ごし方[${rec.attendanceType}] できたこと(${rec.doneSteps ? rec.doneSteps.length : 0}個)\n`;
+            });
+
+            if (navigator.clipboard) {
+                navigator.clipboard.writeText(text);
+            } else {
+                document.execCommand('copy');
+            }
+            showToast('要約テキストをコピーしました', '📋');
+        }
+
+        function exportData() {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(appData));
+            const downloadAnchor = document.createElement('a');
+            downloadAnchor.setAttribute("href", dataStr);
+            downloadAnchor.setAttribute("download", `popa_backup_${getTodayKey()}.json`);
+            document.body.appendChild(downloadAnchor);
+            downloadAnchor.click();
+            downloadAnchor.remove();
+            showToast('データをダウンロードしました', '💾');
+        }
+
+        function importData(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const imported = JSON.parse(e.target.result);
+                    appData = { ...appData, ...imported };
+                    localStorage.setItem('popa_app_data', JSON.stringify(appData));
+                    showToast('データを復元しました！', '🎉');
+                    loadDateRecord();
+                    renderCalendar();
+                    updateStats();
+                } catch (err) {
+                    showToast('ファイルの読み込みに失敗しました', '⚠️');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function clearAllData() {
+            if (window.confirm('すべての記録を削除してもよろしいですか？（この操作は取り消せません）')) {
+                appData = {};
+                localStorage.removeItem('popa_app_data');
+                loadDateRecord();
+                renderCalendar();
+                updateStats();
+                showToast('すべてのデータを初期化しました', '🗑️');
+            }
+        }
+
+        function showToast(msg, icon = '✨') {
+            const toast = document.getElementById('toast');
+            if (!toast) return;
+            document.getElementById('toastMsg').textContent = msg;
+            document.getElementById('toastIcon').textContent = icon;
+
+            toast.classList.remove('opacity-0', 'pointer-events-none');
+            toast.classList.add('opacity-100');
+
+            setTimeout(() => {
+                toast.classList.remove('opacity-100');
+                toast.classList.add('opacity-0', 'pointer-events-none');
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
